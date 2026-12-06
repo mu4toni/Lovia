@@ -5,14 +5,21 @@ import { DateMemoryCard } from '../widgets/Dates/DateMemoryCard/DateMemoryCard';
 import { CreateEditDateMemoryModal } from '../features/dates/CreateEditDateMemoryModal/CreateEditDateMemoryModal';
 import { DateMemoryDetailModal } from '../features/dates/DateMemoryDetailModal/DateMemoryDetailModal';
 import { DeleteDateMemoryDialog } from '../features/dates/DeleteDateMemoryDialog/DeleteDateMemoryDialog';
-import { DatesQuickListModal } from '../features/dates/DatesQuickListModal/DatesQuickListModal';
-import { AllDatesAlbumModal } from '../features/dates/AllDatesAlbumModal/AllDatesAlbumModal';
+import { DateIdeaModal } from '../features/relationships/DateIdeaModal/DateIdeaModal';
+import {
+  CreateRequestModal,
+  CreateRequestPrefill,
+} from '../components/home/CreateRequestModal/CreateRequestModal';
 import { PhotoLightbox } from '../features/dates/PhotoLightbox/PhotoLightbox';
 import { BottomActionButton } from '../components/ui/BottomActionButton/BottomActionButton';
 import { Button } from '../components/ui/Button/Button';
 import { Icon } from '../components/ui/Icon/Icon';
 import { useToast } from '../components/ui/Toast/ToastContext';
 import { DateMemory, CreateDateMemoryInput } from '../types/dates';
+import { CreateReminderInput } from '../types';
+import { ResolvedDateIdea, formatCityPhrase } from '../data/dateIdeas';
+import { requestsService } from '../services/requestsService';
+import { profileService } from '../services/profileService';
 import { Mascot } from '../components/ui/Mascot/Mascot';
 import { telegramService } from '../services/telegramService';
 import { useSpaceMode } from '../hooks/useSpaceMode';
@@ -22,15 +29,11 @@ export function DatesPage() {
   const { isFriendship } = useSpaceMode();
   const {
     memories,
-    allMemories,
     availableYears,
     selectedYear,
     setSelectedYear,
     sortOrder,
     setSortOrder,
-    heldDatesCount,
-    totalMemoriesWithPhotos,
-    totalPhotosCount,
     createMemory,
     updateMemory,
     deleteMemory,
@@ -42,21 +45,29 @@ export function DatesPage() {
   const [editingMemory, setEditingMemory] = useState<DateMemory | null>(null);
   const [selectedMemory, setSelectedMemory] = useState<DateMemory | null>(null);
   const [deletingMemory, setDeletingMemory] = useState<DateMemory | null>(null);
-  const [isQuickListOpen, setIsQuickListOpen] = useState(false);
-  const [isAlbumOpen, setIsAlbumOpen] = useState(false);
+
+  // Date / Meetup Idea Generator state
+  const [isIdeaModalOpen, setIsIdeaModalOpen] = useState(false);
+  const [ideaPlanState, setIdeaPlanState] = useState<{
+    ideaId: string;
+    prefill: CreateRequestPrefill;
+  } | null>(null);
+  const [plannedIdeaIds, setPlannedIdeaIds] = useState<Set<string>>(() => new Set());
 
   // Lightbox State
   const [lightboxPhotos, setLightboxPhotos] = useState<string[]>([]);
   const [lightboxIndex, setLightboxIndex] = useState(0);
   const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
+  const partnerName = profileService.getPartner().name || (isFriendship ? 'Друг' : 'Партнёр');
+
   const isAnyModalOpen =
     isCreateModalOpen ||
     Boolean(selectedMemory) ||
     Boolean(deletingMemory) ||
     isLightboxOpen ||
-    isQuickListOpen ||
-    isAlbumOpen;
+    isIdeaModalOpen ||
+    Boolean(ideaPlanState);
 
   const handleCreateOrEditSubmit = async (input: CreateDateMemoryInput) => {
     try {
@@ -145,26 +156,57 @@ export function DatesPage() {
     setDeletingMemory(mem);
   }, []);
 
+  const handleAddIdeaToPlans = useCallback((idea: ResolvedDateIdea, city: string) => {
+    const citySuffix = city && idea.placeQuery ? ` (${formatCityPhrase(city)})` : '';
+    const spotsLine = idea.citySpots ? `\nГде провести: ${idea.citySpots}` : '';
+    const tipsLine =
+      idea.prepTips.length > 0 ? `\nЧто взять: ${idea.prepTips.join(', ')}` : '';
+    setIdeaPlanState({
+      ideaId: idea.id,
+      prefill: {
+        title: `${idea.title}${citySuffix}`,
+        description: `${idea.description}${spotsLine}${tipsLine}`,
+        target: 'common',
+      },
+    });
+  }, []);
+
+  const handleCreateIdeaReminder = async (input: CreateReminderInput) => {
+    try {
+      await requestsService.createRequest(input);
+      if (ideaPlanState?.ideaId) {
+        setPlannedIdeaIds((prev) => {
+          const next = new Set(prev);
+          next.add(ideaPlanState.ideaId);
+          return next;
+        });
+      }
+      setIdeaPlanState(null);
+      showToast({
+        title: 'Добавлено в планы',
+        message: `Напоминание «${input.title}» сохранено`,
+        type: 'love',
+      });
+    } catch (err: any) {
+      showToast({
+        title: 'Ошибка сохранения',
+        message: err?.message || 'Не удалось создать напоминание',
+        type: 'warning',
+      });
+      throw err;
+    }
+  };
+
   return (
     <div className="dates-page">
-      {/* 1. Header with stats, year filters and sort */}
+      {/* 1. Header with prominent «Придумать свидание / встречу» card, year filters & sort */}
       <DatesHeader
-        heldDatesCount={heldDatesCount}
-        memoriesWithPhotosCount={totalMemoriesWithPhotos}
-        totalPhotosCount={totalPhotosCount}
         sortOrder={sortOrder}
         onSortChange={setSortOrder}
         availableYears={availableYears}
         selectedYear={selectedYear}
         onYearChange={setSelectedYear}
-        onOpenQuickList={() => {
-          telegramService.hapticImpact('light');
-          setIsQuickListOpen(true);
-        }}
-        onOpenAlbum={() => {
-          telegramService.hapticImpact('light');
-          setIsAlbumOpen(true);
-        }}
+        onOpenDateIdeas={() => setIsIdeaModalOpen(true)}
       />
 
       {/* 2. Scrapbook Photo Album / Memories Feed or Empty State */}
@@ -235,6 +277,23 @@ export function DatesPage() {
         }
       />
 
+      {/* Date / Meetup Idea Generator Modal */}
+      <DateIdeaModal
+        isOpen={isIdeaModalOpen}
+        onClose={() => setIsIdeaModalOpen(false)}
+        onAddToPlans={handleAddIdeaToPlans}
+        plannedIdeaIds={plannedIdeaIds}
+      />
+
+      {/* Prefilled Reminder Creation Modal from Idea */}
+      <CreateRequestModal
+        isOpen={Boolean(ideaPlanState)}
+        onClose={() => setIdeaPlanState(null)}
+        onSubmit={handleCreateIdeaReminder}
+        prefill={ideaPlanState?.prefill || null}
+        partnerName={partnerName}
+      />
+
       {/* Create / Edit Modal */}
       <CreateEditDateMemoryModal
         isOpen={isCreateModalOpen}
@@ -265,25 +324,6 @@ export function DatesPage() {
         onClose={() => setDeletingMemory(null)}
         onConfirm={handleDeleteConfirm}
         targetMemory={deletingMemory}
-      />
-
-      {/* Quick List Modal */}
-      <DatesQuickListModal
-        isOpen={isQuickListOpen}
-        onClose={() => setIsQuickListOpen(false)}
-        memories={allMemories}
-        onSelectMemory={(memory) => {
-          setIsQuickListOpen(false);
-          setSelectedMemory(memory);
-        }}
-      />
-
-      {/* All Dates Album Modal */}
-      <AllDatesAlbumModal
-        isOpen={isAlbumOpen}
-        onClose={() => setIsAlbumOpen(false)}
-        memories={allMemories}
-        onOpenPhotoLightbox={openLightbox}
       />
 
       {/* Photo Lightbox */}

@@ -253,6 +253,95 @@ body .relationship-anniv-banner--today.sketch-card {
   color: var(--accent-text, var(--accent-primary));
 }
 
+/* 2.5. Split Interactive Dates / Photos Stats Strip */
+body .relationship-dates-stats.sketch-card {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 0;
+  padding: 4px;
+  min-height: 50px;
+  box-sizing: border-box;
+  background-color: var(--bg-card);
+  border-color: var(--sketch-border);
+}
+
+.relationship-dates-stats__btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: none;
+  border-radius: 13px;
+  background: transparent;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--duration-fast) ease,
+              transform var(--duration-fast) var(--ease-tactile);
+}
+
+.relationship-dates-stats__btn:hover {
+  background: var(--accent-soft-light);
+}
+
+.relationship-dates-stats__btn:active {
+  background: var(--accent-soft);
+  transform: scale(0.98);
+}
+
+.relationship-dates-stats__btn:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: -2px;
+}
+
+.relationship-dates-stats__icon {
+  color: var(--accent-text, var(--accent-primary));
+  flex-shrink: 0;
+}
+
+.relationship-dates-stats__val {
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--text-cocoa);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+
+.relationship-dates-stats__lbl {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  line-height: 1;
+}
+
+.relationship-dates-stats__divider {
+  width: 0;
+  align-self: center;
+  height: 24px;
+  border-left: 1.5px dashed var(--sketch-border);
+  flex-shrink: 0;
+  margin: 0 2px;
+}
+
+.relationship-dates-stats__chevron {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-muted);
+  flex-shrink: 0;
+  opacity: 0.78;
+}
+
 /* 3. Memorable Dates Section */
 .relationship-page__dates-section {
   display: flex;

@@ -80,104 +80,116 @@
   line-height: 1.5;
 }
 
-/* Compact Unified Stat Bar with Divider (Single card, no individual borders) */
-.dates-header__stats {
+/* Prominent Date / Meetup Idea Generator Hero Card */
+body .dates-idea-hero.sketch-card {
   display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  width: 100%;
-  margin-top: 4px;
-}
-
-.dates-header__stats-card {
-  display: inline-flex;
-  align-items: center;
-  background: var(--bg-surface-subtle);
-  border: 1.5px solid var(--border-subtle);
-  border-radius: var(--radius-pill);
-  box-shadow: 0 2px 0 rgba(35, 31, 32, 0.06);
-  padding: 0 4px;
-}
-
-[data-theme='dark'] .dates-header__stats-card {
-  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.35);
-}
-
-.dates-header__stat-pill {
-  position: relative;
-  overflow: hidden;
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 34px;
-  min-height: 44px;
-  height: 44px;
-  padding: 0 14px;
-  border-radius: var(--radius-pill);
-  background: transparent;
-  border: none;
-  box-shadow: none;
+  flex-direction: column;
+  gap: 13px;
+  padding: 15px 16px 14px;
+  background-color: var(--bg-card);
+  background-image: linear-gradient(140deg, var(--accent-soft-light) 0%, var(--bg-card) 72%);
+  border-color: var(--border-dashed);
   cursor: pointer;
-  color: var(--text-primary);
-  text-decoration: none;
-  font-family: inherit;
-  transition: transform var(--duration-fast) var(--ease-spring),
-              background-color var(--duration-fast) ease,
-              opacity var(--duration-fast) ease;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
+  transition: transform var(--duration-fast) var(--ease-tactile),
+              border-color var(--duration-fast) ease,
+              box-shadow var(--duration-fast) ease;
 }
 
-.dates-header__stat-pill:hover {
-  background: var(--bg-card-hover);
+body .dates-idea-hero.sketch-card:active {
+  transform: translate(1.5px, 2px);
 }
 
-.dates-header__stat-pill:active {
-  transform: translateY(1px);
-  opacity: 0.85;
-  transition: transform 100ms var(--ease-tactile);
+body .dates-idea-hero.sketch-card:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 2px;
 }
 
-.dates-header__stat-pill:focus-visible {
-  outline: 2px solid var(--color-primary);
-  outline-offset: 1px;
+.dates-idea-hero__top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
 }
 
-.dates-header__stat-divider {
-  width: 0;
-  height: 20px;
-  border-left: 1.5px dashed var(--border-medium);
-  background: transparent;
-  flex-shrink: 0;
-  margin: 0 4px;
+.dates-idea-hero__content {
+  flex: 1 1 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
 }
 
-.dates-header__stat-pill-icon {
+.dates-idea-hero__title {
+  margin: 0;
+  font-family: var(--font-handwritten);
+  font-size: clamp(19px, 5.4vw, 22px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--text-cocoa);
+  letter-spacing: -0.01em;
+}
+
+.dates-idea-hero__title-end {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.dates-idea-hero__title-icon {
   color: var(--accent-text, var(--accent-primary));
   flex-shrink: 0;
-  position: relative;
-  z-index: 1;
 }
 
-.dates-header__stat-val {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-  line-height: 1;
-  position: relative;
-  z-index: 1;
-}
-
-.dates-header__stat-txt {
+.dates-idea-hero__desc {
+  margin: 0;
+  font-family: var(--font-sans);
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 600;
+  line-height: 1.4;
   color: var(--text-secondary);
-  white-space: nowrap;
-  line-height: 1;
-  position: relative;
-  z-index: 1;
+}
+
+.dates-idea-hero__mascot {
+  flex-shrink: 0;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-soft) 0%, transparent 72%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+body .dates-idea-hero__cta.btn {
+  width: 100%;
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-size: 14.5px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+@media (max-width: 365px) {
+  body .dates-idea-hero.sketch-card {
+    padding: 14px 13px 13px;
+  }
+
+  .dates-idea-hero__mascot {
+    width: 64px;
+    height: 64px;
+  }
+
+  .dates-idea-hero__mascot .lovia-mascot {
+    width: 60px !important;
+    height: 60px !important;
+  }
 }
 
 /* Controls Bar: Year Filters & Sort */
@@ -302,17 +314,6 @@
 }
 
 @media (max-width: 380px) {
-  .dates-header__stat-pill {
-    padding: 0 10px;
-    height: 44px;
-    min-height: 44px;
-  }
-  .dates-header__stat-val {
-    font-size: 13px;
-  }
-  .dates-header__stat-txt {
-    font-size: 12px;
-  }
   .dates-header__year-pill {
     padding: 0 12px;
     font-size: 12.5px;

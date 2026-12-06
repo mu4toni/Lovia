@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { Mascot } from '../Mascot/Mascot';
 import { Button } from '../Button/Button';
+import { Icon } from '../Icon/Icon';
 import { telegramService } from '../../../services/telegramService';
 import { coupleService } from '../../../services/coupleService';
 import './SubscriptionGate.css';
@@ -67,12 +68,14 @@ export const SubscriptionGate: React.FC<SubscriptionGateProps> = ({
         </h1>
 
         <p className="subscription-gate-description">
-          Чтобы пользоваться <b>Lovia</b>, подпишитесь на наш официальный канал — там публикуются идеи для свиданий, полезные обновления и новости приложения ❤️
+          Чтобы пользоваться <b>Lovia</b>, подпишитесь на наш официальный канал — там публикуются идеи для свиданий, полезные обновления и новости приложения
         </p>
 
         {errorMsg && (
           <div className="subscription-gate-error" role="alert">
-            <span className="subscription-gate-error-icon">⚠️</span>
+            <span className="subscription-gate-error-icon" aria-hidden="true">
+              <Icon name="alert" size={16} />
+            </span>
             <span>{errorMsg}</span>
           </div>
         )}
@@ -82,19 +85,21 @@ export const SubscriptionGate: React.FC<SubscriptionGateProps> = ({
             variant="primary"
             size="lg"
             className="subscription-gate-btn-sub"
+            leftIcon={<Icon name="bell" size={16} />}
             onClick={handleOpenChannel}
           >
-            📢 Подписаться на канал
+            Подписаться на канал
           </Button>
 
           <Button
             variant="secondary"
             size="lg"
             className="subscription-gate-btn-verify"
+            leftIcon={<Icon name={isChecking ? 'clock' : 'check-circle'} size={16} />}
             onClick={handleVerify}
             disabled={isChecking}
           >
-            {isChecking ? '⏳ Проверяем подписку...' : '✅ Я подписался — проверить'}
+            {isChecking ? 'Проверяем подписку...' : 'Я подписался — проверить'}
           </Button>
         </div>
       </div>

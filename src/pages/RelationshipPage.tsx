@@ -1,14 +1,18 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useRelationship } from '../hooks/useRelationship';
 import { MemorableDatesList } from '../widgets/Relationship/MemorableDatesList/MemorableDatesList';
 import { CreateEditMemorableDateModal } from '../features/relationships/CreateEditMemorableDateModal/CreateEditMemorableDateModal';
 import { MemorableDateDetailModal } from '../features/relationships/MemorableDateDetailModal/MemorableDateDetailModal';
 import { DeleteMemorableDateDialog } from '../features/relationships/DeleteMemorableDateDialog/DeleteMemorableDateDialog';
 import { RelationshipMilestonesModal } from '../components/relationship/RelationshipMilestonesModal';
+import { AllDatesAlbumModal } from '../features/dates/AllDatesAlbumModal/AllDatesAlbumModal';
 import { PhotoLightbox } from '../features/dates/PhotoLightbox/PhotoLightbox';
 import { BottomActionButton } from '../components/ui/BottomActionButton/BottomActionButton';
 import { useToast } from '../components/ui/Toast/ToastContext';
 import { MemorableDate, CreateMemorableDateInput } from '../types/relationship';
+import type { DateMemory } from '../types/dates';
+import { dateMemoryService } from '../services/dateMemoryService';
 import { Skeleton } from '../components/ui/Loading/Skeleton';
 import { Mascot } from '../components/ui/Mascot/Mascot';
 import { Icon } from '../components/ui/Icon/Icon';
@@ -20,6 +24,7 @@ import { useSpaceMode } from '../hooks/useSpaceMode';
 import './RelationshipPage.css';
 
 export function RelationshipPage() {
+  const navigate = useNavigate();
   const { isFriendship } = useSpaceMode();
   const {
     profile,
@@ -34,6 +39,10 @@ export function RelationshipPage() {
 
   const { showToast } = useToast();
 
+  const [dateMemories, setDateMemories] = useState<DateMemory[]>(() =>
+    dateMemoryService.getDateMemories()
+  );
+  const [isAlbumModalOpen, setIsAlbumModalOpen] = useState(false);
   const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
   const [isMilestonesOpen, setIsMilestonesOpen] = useState(false);
   const [selectedDate, setSelectedDate] = useState<MemorableDate | null>(null);
@@ -43,6 +52,32 @@ export function RelationshipPage() {
     photos: string[];
     index: number;
   } | null>(null);
+
+  useEffect(() => {
+    const syncMemories = () => setDateMemories(dateMemoryService.getDateMemories());
+    syncMemories();
+    window.addEventListener('lovia_dates_updated', syncMemories);
+    window.addEventListener('lovia_couple_updated', syncMemories);
+    window.addEventListener('lovia_couple_connected', syncMemories);
+    window.addEventListener('lovia_couple_dissolved', syncMemories);
+    return () => {
+      window.removeEventListener('lovia_dates_updated', syncMemories);
+      window.removeEventListener('lovia_couple_updated', syncMemories);
+      window.removeEventListener('lovia_couple_connected', syncMemories);
+      window.removeEventListener('lovia_couple_dissolved', syncMemories);
+    };
+  }, []);
+
+  const datesStats = useMemo(() => {
+    const totalPhotosCount = dateMemories.reduce(
+      (sum, item) => sum + (Array.isArray(item.photos) ? item.photos.length : 0),
+      0
+    );
+    return {
+      heldDatesCount: dateMemories.length,
+      totalPhotosCount,
+    };
+  }, [dateMemories]);
 
   const handleCreateOrEditSubmit = async (input: CreateMemorableDateInput) => {
     try {
@@ -133,9 +168,21 @@ export function RelationshipPage() {
   const userName = profile?.user?.name || 'Вы';
   const partnerName = profile?.partner?.name || (isFriendship ? 'Друг' : 'Партнёр');
   const formattedStartDate = formatRussianDate(startDate);
+
+  const heldDatesWord = isFriendship
+    ? pluralizeRu(datesStats.heldDatesCount, 'встреча', 'встречи', 'встреч')
+    : pluralizeRu(datesStats.heldDatesCount, 'свидание', 'свидания', 'свиданий');
+  const photosWord = pluralizeRu(
+    datesStats.totalPhotosCount,
+    'фотография',
+    'фотографии',
+    'фотографий'
+  );
+
   const anyOverlayOpen =
     isCreateModalOpen ||
     isMilestonesOpen ||
+    isAlbumModalOpen ||
     Boolean(selectedDate) ||
     Boolean(deletingDate) ||
     Boolean(lightboxState);
@@ -271,6 +318,57 @@ export function RelationshipPage() {
         </div>
       </article>
 
+      {/* 2.5. Split Interactive Stats Strip: N Dates -> /dates | M Photos -> Album (or /dates if 0) */}
+      <div
+        className="relationship-dates-stats sketch-card"
+        role="group"
+        aria-label={isFriendship ? 'Статистика встреч и фотографий' : 'Статистика свиданий и фотографий'}
+      >
+        <button
+          type="button"
+          className="relationship-dates-stats__btn relationship-dates-stats__btn--dates"
+          onClick={() => {
+            telegramService.hapticImpact('light');
+            navigate('/dates');
+          }}
+          aria-label={`${datesStats.heldDatesCount} ${heldDatesWord}. Перейти в дневник ${
+            isFriendship ? 'встреч' : 'свиданий'
+          }.`}
+        >
+          <Icon name="calendar" size={15} className="relationship-dates-stats__icon" />
+          <span className="relationship-dates-stats__val">{datesStats.heldDatesCount}</span>
+          <span className="relationship-dates-stats__lbl">{heldDatesWord}</span>
+          <Icon name="chevron-right" size={14} className="relationship-dates-stats__chevron" />
+        </button>
+
+        <span className="relationship-dates-stats__divider" aria-hidden="true" />
+
+        <button
+          type="button"
+          className="relationship-dates-stats__btn relationship-dates-stats__btn--photos"
+          onClick={() => {
+            telegramService.hapticImpact('light');
+            if (datesStats.totalPhotosCount > 0) {
+              setIsAlbumModalOpen(true);
+            } else {
+              navigate('/dates');
+            }
+          }}
+          aria-label={
+            datesStats.totalPhotosCount > 0
+              ? `${datesStats.totalPhotosCount} ${photosWord}. Открыть фотоальбом.`
+              : `0 ${photosWord}. Перейти в дневник ${
+                  isFriendship ? 'встреч' : 'свиданий'
+                }, чтобы добавить первое фото.`
+          }
+        >
+          <Icon name="camera" size={15} className="relationship-dates-stats__icon" />
+          <span className="relationship-dates-stats__val">{datesStats.totalPhotosCount}</span>
+          <span className="relationship-dates-stats__lbl">{photosWord}</span>
+          <Icon name="chevron-right" size={14} className="relationship-dates-stats__chevron" />
+        </button>
+      </div>
+
       {/* 3. Memorable Dates Timeline */}
       <section className="relationship-page__dates-section" aria-label="Памятные даты">
         <div className="relationship-page__dates-header">
@@ -336,6 +434,13 @@ export function RelationshipPage() {
         onClose={() => setDeletingDate(null)}
         onConfirm={handleDeleteConfirm}
         targetDate={deletingDate}
+      />
+
+      <AllDatesAlbumModal
+        isOpen={isAlbumModalOpen}
+        onClose={() => setIsAlbumModalOpen(false)}
+        memories={dateMemories}
+        onOpenPhotoLightbox={handleOpenLightbox}
       />
 
       {lightboxState && (

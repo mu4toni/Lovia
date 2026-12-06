@@ -227,8 +227,9 @@ export const StreakModal: React.FC<StreakModalProps> = ({
               onClick={onPing}
               disabled={isSubmitting}
             >
+              <Icon name="flame" size={16} />
               <span className="streak-modal__cta-label">
-                {isSubmitting ? 'Зажигаем…' : '🔥 Зажечь огонёк'}
+                {isSubmitting ? 'Зажигаем…' : 'Зажечь огонёк'}
               </span>
             </button>
           )}

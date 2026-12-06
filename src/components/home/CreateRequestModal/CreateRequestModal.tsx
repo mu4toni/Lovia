@@ -12,12 +12,19 @@ import { categoriesService } from '../../../services/categoriesService';
 import { DeadlineSelector, DeadlineValue } from './DeadlineSelector';
 import './CreateRequestModal.css';
 
+export interface CreateRequestPrefill {
+  title?: string;
+  description?: string;
+  target?: 'partner' | 'self' | 'common';
+}
+
 interface CreateRequestModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmit: (input: CreateReminderInput) => void | Promise<void>;
   onUpdate?: (id: string, input: Partial<CreateReminderInput>) => void | Promise<void>;
   editingReminder?: CoupleReminder | null;
+  prefill?: CreateRequestPrefill | null;
   partnerName: string;
   categories?: UserCategory[];
   onCategoryCreated?: (category?: UserCategory) => void;
@@ -29,6 +36,7 @@ export const CreateRequestModal: React.FC<CreateRequestModalProps> = ({
   onSubmit,
   onUpdate,
   editingReminder,
+  prefill,
   partnerName,
   categories,
 }) => {
@@ -138,21 +146,21 @@ export const CreateRequestModal: React.FC<CreateRequestModalProps> = ({
       setIsAdvancedOpen(hasAdvancedData);
       setError('');
     } else {
-      setTitle('');
+      setTitle(prefill?.title || '');
       setSelectedIcon(null);
       setSelectedColor(null);
       setSelectedCategoryId(undefined);
-      setDescription('');
+      setDescription(prefill?.description || '');
       setRewardNote('');
       setDueTime('');
-      setTarget('partner');
+      setTarget(prefill?.target || 'partner');
       setUrgency('medium');
       setRemindBeforeMinutes(60);
       setDeadline({ mode: 'none', dueLabel: 'Без срока' });
-      setIsAdvancedOpen(false);
+      setIsAdvancedOpen(Boolean(prefill?.description));
       setError('');
     }
-  }, [isOpen, editingReminder]);
+  }, [isOpen, editingReminder, prefill]);
 
   const targetPartnerDisplay = getGenitivePartnerName(partnerName);
 

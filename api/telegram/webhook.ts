@@ -34,73 +34,181 @@ async function trackEvent(
 
 const FORCE_REPLY_PREFIX = '📅 Напишите напоминание на ';
 
-/**
- * Интерактивный HTML-виджет календаря Lovia (вписывается в лимит 4 КБ zlib для Telegram sendWidget)
- */
-const CALENDAR_WIDGET_HTML = `<style>
+const GAME_CARDS_WIDGET_HTML = `<style>
 *{box-sizing:border-box}
 body{margin:0;padding:10px 12px env(safe-area-inset-bottom);font-family:system-ui,sans-serif;color:var(--tg-theme-text-color)}
-.h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
-.m{font-weight:700;font-size:15px}
-.nav{display:flex;gap:6px}
-.nb{padding:4px 10px;border-radius:10px;border:1px solid var(--tg-theme-section-separator-color);background:var(--tg-theme-secondary-bg-color);color:var(--tg-theme-text-color);font-size:13px}
-.g{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;text-align:center}
-.w{font-size:11px;color:var(--tg-theme-hint-color);padding-bottom:2px}
-.d{position:relative;padding:6px 0;border-radius:10px;border:none;background:transparent;color:var(--tg-theme-text-color);font-size:13px;font-weight:500}
-.d.sel{background:var(--tg-theme-button-color);color:var(--tg-theme-button-text-color);font-weight:700}
-.dot{position:absolute;bottom:2px;left:50%;transform:translateX(-50%);width:4px;height:4px;border-radius:50%;background:var(--tg-theme-accent-text-color)}
-.d.sel .dot{background:var(--tg-theme-button-text-color)}
-.box{margin-top:8px;padding-top:8px;border-top:1px dashed var(--tg-theme-section-separator-color)}
-.dt{font-size:12px;color:var(--tg-theme-hint-color);margin-bottom:4px}
-.it{font-size:13px;padding:3px 0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.row{display:flex;gap:6px;margin-top:8px}
-.btn{flex:1;padding:7px 8px;border-radius:10px;border:none;font-size:13px;font-weight:600;background:var(--tg-theme-button-color);color:var(--tg-theme-button-text-color)}
-.btn2{background:var(--tg-theme-secondary-bg-color);color:var(--tg-theme-text-color)}
+.h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.t{font-weight:700;font-size:15px}
+.s{font-size:12px;color:var(--tg-theme-hint-color)}
+.row{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;perspective:900px;margin:8px 0}
+.c{aspect-ratio:3/4;position:relative;cursor:pointer;transition:opacity .25s,transform .25s}
+.c.dim{opacity:.45;transform:scale(.95);pointer-events:none}
+.in{width:100%;height:100%;position:relative;transform-style:preserve-3d;transition:transform .55s cubic-bezier(.22,1,.36,1)}
+.c.fl .in{transform:rotateY(180deg)}
+.f{position:absolute;inset:0;backface-visibility:hidden;border-radius:14px;border:1.5px solid var(--tg-theme-section-separator-color);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px;text-align:center}
+.bk{background:var(--tg-theme-secondary-bg-color)}
+.fr{background:var(--tg-theme-bg-color);transform:rotateY(180deg);border-color:var(--tg-theme-button-color);font-size:12px;font-weight:700}
+.box{padding:10px;border-radius:12px;background:var(--tg-theme-secondary-bg-color);font-size:13px;line-height:1.4}
+.acts{display:flex;gap:6px;margin-top:8px}
+.b{flex:1;padding:8px;border:none;border-radius:10px;font-size:13px;font-weight:600;background:var(--tg-theme-button-color);color:var(--tg-theme-button-text-color)}
+.b2{background:var(--tg-theme-bg-color);color:var(--tg-theme-text-color);border:1px solid var(--tg-theme-section-separator-color)}
 </style>
-<div class="h"><div class="m" id="m"></div><div class="nav"><button class="nb" id="p">‹</button><button class="nb" id="n">›</button></div></div>
-<div class="g" id="g"></div>
-<div class="box"><div class="dt" id="dt"></div><div id="l"></div>
-<div class="row"><button class="btn" id="add">+ Напоминание</button><button class="btn btn2" id="open">Lovia</button></div></div>
+<div class="h"><div class="t">3 карты судьбы ❤️</div><div class="s" id="st">Выполнено: 0</div></div>
+<div class="row" id="g"></div>
+<div class="box" id="bx">Нажмите на любую карту, чтобы открыть задание дня</div>
 <script>
 const W=window.TelegramWidget,$=id=>document.getElementById(id);
-const MN=['Январь','Февраль','Март','Апрель','Май','Июнь','Июль','Август','Сентябрь','Октябрь','Ноябрь','Декабрь'];
-const WD=['Пн','Вт','Ср','Чт','Пт','Сб','Вс'];
-let st={y:2026,m:10,sel:'',dots:[],items:[],msg:''};
-function load(raw){try{if(raw)st={...st,...JSON.parse(raw)}}catch{}}
+const D=[
+ ['3 комплимента','Скажите друг другу 3 конкретные вещи, за которые благодарны сегодня.'],
+ ['Ужин при свечах','Выключите верхний свет и поужинайте вместе без телефонов.'],
+ ['Фото-охота','Сделайте по 2 милых фото друг друга до конца вечера.'],
+ ['Маленький сюрприз','Порадуйте партнёра мелочью до 300 ₽ без предупреждения.'],
+ ['Прогулка с чаем','Возьмите термос с горячим чаем и пройдитесь 30 минут.'],
+ ['Монетка','Разыграйте скучное бытовое дело на сегодня в камень-ножницы-бумага.'],
+ ['Киновечер','Каждый загадывает по фильму — тяните жребий и смотрите под пледом.'],
+ ['Блиц-вопросы','Задайте друг другу по 3 неожиданных вопроса о мечтах и воспоминаниях.']
+];
+let h=[],p=null,ok=0,dn=0;
+function deal(){h=[...D].sort(()=>Math.random()-.5).slice(0,3);p=null;dn=0;draw();}
 function draw(){
- $('m').textContent=MN[st.m]+' '+st.y;
- const f=new Date(st.y,st.m,1),s=(f.getDay()+6)%7,days=new Date(st.y,st.m+1,0).getDate();
- const cells=WD.map(x=>'<div class="w">'+x+'</div>');
- for(let i=0;i<s;i++)cells.push('<div></div>');
- for(let d=1;d<=days;d++){
-  const k=st.y+'-'+String(st.m+1).padStart(2,'0')+'-'+String(d).padStart(2,'0');
-  const cls='d'+(st.sel===k?' sel':'');
-  const dot=st.dots.includes(d)?'<span class="dot"></span>':'';
-  cells.push('<button class="'+cls+'" data-d="'+k+'">'+d+dot+'</button>');
+ $('st').textContent='Выполнено: '+ok;
+ $('g').innerHTML=h.map((c,i)=>'<div class="c'+(p===i?' fl':'')+(p!==null&&p!==i?' dim':'')+'" data-i="'+i+'"><div class="in"><div class="f bk">❤️<br><span class="s">Карта '+(i+1)+'</span></div><div class="f fr">'+c[0]+'</div></div></div>').join('');
+ $('g').querySelectorAll('.c').forEach(el=>el.onclick=()=>{
+  if(p!==null)return;p=+el.dataset.i;if(W)W.HapticFeedback.impactOccurred('light');draw();
+ });
+ if(p===null){$('bx').innerHTML='Нажмите на любую карту, чтобы открыть задание дня';}
+ else{
+  const c=h[p];
+  $('bx').innerHTML='<b>'+c[0]+'</b><br>'+c[1]+'<div class="acts"><button class="b" id="go">'+(dn?'Выполнено ✓':'Выполнить')+'</button><button class="b b2" id="nw">Новые карты</button></div>';
+  $('go').onclick=()=>{if(dn)return;dn=1;ok++;if(W)W.HapticFeedback.notificationOccurred('success');draw()};$('nw').onclick=()=>deal();
  }
- $('g').innerHTML=cells.join('');$('dt').textContent=st.msg||(st.sel?'Планы на '+st.sel:'Выберите дату');
- $('l').innerHTML=st.items.length?st.items.slice(0,4).map(t=>'<div class="it">• '+t+'</div>').join(''):'<div class="dt">Нет планов</div>';
 }
-function ask(q){
- if(!W)return;
- W.HapticFeedback.selectionChanged();
- $('dt').textContent='Обновляю...';
- W.request(q).then(r=>{if(r&&r.result)load(r.result);draw()}).catch(e=>{$('dt').textContent='Ошибка: '+e.code});
-}
-$('g').onclick=e=>{const b=e.target.closest('[data-d]');if(b)ask('d:'+b.dataset.d)};
-$('p').onclick=()=>ask('m:-1:'+st.y+':'+st.m);$('n').onclick=()=>ask('m:1:'+st.y+':'+st.m);
-$('add').onclick=()=>{if(st.sel)ask('add:'+st.sel)};$('open').onclick=()=>W&&W.openTelegramLink('https://t.me/LoviaStory_bot');
-if(W){load(W.chatData);W.onEvent('chatDataChanged',()=>{load(W.chatData);draw()});W.ready()}
-draw();
+if(W)W.ready();
+deal();
 </script>`;
 
-interface CalendarChatData {
+const GAME_CARDS_DECK: ReadonlyArray<readonly [string, string]> = [
+  ['3 комплимента', 'Скажите друг другу 3 конкретные вещи, за которые благодарны сегодня.'],
+  ['Ужин при свечах', 'Выключите верхний свет и поужинайте вместе без телефонов.'],
+  ['Фото-охота', 'Сделайте по 2 милых фото друг друга до конца вечера.'],
+  ['Маленький сюрприз', 'Порадуйте партнёра мелочью до 300 ₽ без предупреждения.'],
+  ['Прогулка с чаем', 'Возьмите термос с горячим чаем и пройдитесь 30 минут.'],
+  ['Монетка', 'Разыграйте скучное бытовое дело на сегодня в камень-ножницы-бумага.'],
+  ['Киновечер', 'Каждый загадывает по фильму — тяните жребий и смотрите под пледом.'],
+  ['Блиц-вопросы', 'Задайте друг другу по 3 неожиданных вопроса о мечтах и воспоминаниях.'],
+];
+
+function dealGameHand(): [number, number, number] {
+  const indices = GAME_CARDS_DECK.map((_, idx) => idx);
+  for (let i = indices.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [indices[i], indices[j]] = [indices[j], indices[i]];
+  }
+  return [indices[0], indices[1], indices[2]];
+}
+
+function buildGameInlinePayload(
+  hand: [number, number, number],
+  pickedIdx: number | null,
+  doneCount: number,
+  isDone: boolean
+): { text: string; reply_markup: { inline_keyboard: Array<Array<Record<string, unknown>>> } } {
+  const handKey = hand.join(',');
+  const header = `❤️ <b>3 карты судьбы</b>  ·  Выполнено: <b>${doneCount}</b>`;
+
+  if (pickedIdx === null || pickedIdx < 0 || pickedIdx > 2) {
+    return {
+      text: `${header}\n\nНажмите на любую карту, чтобы открыть задание дня:`,
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: '❤️ Карта 1', callback_data: `game:p:${handKey}:0:${doneCount}` },
+            { text: '❤️ Карта 2', callback_data: `game:p:${handKey}:1:${doneCount}` },
+            { text: '❤️ Карта 3', callback_data: `game:p:${handKey}:2:${doneCount}` },
+          ],
+          [{ text: '🔄 Перетасовать', callback_data: `game:new:${doneCount}` }],
+        ],
+      },
+    };
+  }
+
+  const card = GAME_CARDS_DECK[hand[pickedIdx]] || GAME_CARDS_DECK[0];
+  return {
+    text:
+      `${header}\n\n` +
+      `🃏 <b>Карта ${pickedIdx + 1}: ${escapeHtml(card[0])}</b>\n` +
+      `${escapeHtml(card[1])}`,
+    reply_markup: {
+      inline_keyboard: [
+        [
+          isDone
+            ? { text: '✅ Выполнено ✓', callback_data: 'cal:noop' }
+            : {
+                text: '✅ Выполнить',
+                callback_data: `game:ok:${handKey}:${pickedIdx}:${doneCount + 1}`,
+              },
+          { text: '🔄 Новые карты', callback_data: `game:new:${doneCount}` },
+        ],
+      ],
+    },
+  };
+}
+
+async function sendCardsGame(
+  botToken: string,
+  chatId: number | string
+): Promise<'widget' | 'inline_fallback'> {
+  const widgetRes = await callTelegramApi(botToken, 'sendWidget', {
+    chat_id: chatId,
+    html: GAME_CARDS_WIDGET_HTML,
+    caption: '❤️ 3 карты судьбы — вытяните задание дня',
+  });
+
+  if (widgetRes?.ok === true) {
+    return 'widget';
+  }
+
+  // Fallback на интерактивную версию игры на Inline-кнопках, если sendWidget недоступен
+  const hand = dealGameHand();
+  const payload = buildGameInlinePayload(hand, null, 0, false);
+  await callTelegramApi(botToken, 'sendMessage', {
+    chat_id: chatId,
+    text: payload.text,
+    parse_mode: 'HTML',
+    reply_markup: payload.reply_markup,
+  });
+  return 'inline_fallback';
+}
+
+const MONTH_NAMES_RU = [
+  'Январь',
+  'Февраль',
+  'Март',
+  'Апрель',
+  'Май',
+  'Июнь',
+  'Июль',
+  'Август',
+  'Сентябрь',
+  'Октябрь',
+  'Ноябрь',
+  'Декабрь',
+];
+
+const WEEKDAYS_RU = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+
+interface CalendarReminderItem {
+  title: string;
+  dueTime: string | null;
+  status: string;
+}
+
+interface CalendarMonthView {
   y: number;
   m: number;
   sel: string;
-  dots: number[];
-  items: string[];
-  msg?: string;
+  dots: Set<number>;
+  items: CalendarReminderItem[];
 }
 
 interface UserCoupleContext {
@@ -161,7 +269,10 @@ async function callTelegramApi(
     });
     const json: any = await res.json().catch(() => null);
     if (!json || json.ok !== true) {
-      console.warn(`[telegram/webhook] ${method} failed:`, json?.description || res.status);
+      const desc = String(json?.description || res.status);
+      if (!desc.toLowerCase().includes('message is not modified')) {
+        console.warn(`[telegram/webhook] ${method} failed:`, desc);
+      }
     }
     return json;
   } catch (err) {
@@ -177,14 +288,14 @@ function escapeHtml(text: string): string {
     .replace(/>/g, '&gt;');
 }
 
-function sanitizeWidgetItemText(raw: string, maxLen = 32): string {
-  const clean = raw.replace(/\s+/g, ' ').replace(/[<>]/g, '').trim();
-  const truncated = clean.length > maxLen ? `${clean.slice(0, maxLen - 1).trimEnd()}…` : clean;
-  return truncated.replace(/&/g, '&amp;');
-}
-
 function formatDateParts(year: number, monthIndex: number, day: number): string {
   return `${year}-${String(monthIndex + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
+function formatDateDisplayRu(dateStr: string): string {
+  const parsed = parseIsoDate(dateStr);
+  if (!parsed) return dateStr;
+  return `${String(parsed.d).padStart(2, '0')}.${String(parsed.m + 1).padStart(2, '0')}.${parsed.y}`;
 }
 
 function getLocalTodayParts(timezoneOffsetMin = 0): { y: number; m: number; d: number; dateStr: string } {
@@ -270,16 +381,15 @@ async function findUserAndActiveCouple(
 }
 
 /**
- * Сборка компактного chat_data (гарантированно <= 1024 байт UTF-8) для виджета календаря
+ * Загрузка данных месяца и напоминаний на выбранный день для Inline-календаря
  */
-async function buildCalendarChatData(
+async function loadCalendarMonthView(
   supabase: SupabaseClient,
-  tgUserId: number | string,
+  coupleId: string,
   year: number,
   monthIndex: number,
   selectedDate?: string
-): Promise<{ chatData: CalendarChatData; context: UserCoupleContext }> {
-  const context = await findUserAndActiveCouple(supabase, tgUserId);
+): Promise<CalendarMonthView> {
   const normalizedMonth = new Date(Date.UTC(year, monthIndex, 1));
   const y = normalizedMonth.getUTCFullYear();
   const m = normalizedMonth.getUTCMonth();
@@ -296,71 +406,178 @@ async function buildCalendarChatData(
     }
   }
 
-  if (!context.couple) {
-    return {
-      context,
-      chatData: {
-        y,
-        m,
-        sel,
-        dots: [],
-        items: [],
-        msg: 'Пара не подключена',
-      },
-    };
-  }
-
   const { data: reminders, error } = await supabase
     .from('reminders')
     .select('title, due_date, due_time, status')
-    .eq('couple_id', context.couple.id)
+    .eq('couple_id', coupleId)
     .gte('due_date', firstDayStr)
     .lte('due_date', lastDayStr)
     .order('due_time', { ascending: true, nullsFirst: false })
     .order('created_at', { ascending: true });
 
   if (error) {
-    console.warn('[telegram/webhook] buildCalendarChatData query error:', error.message);
+    console.warn('[telegram/webhook] loadCalendarMonthView query error:', error.message);
   }
 
-  const dotSet = new Set<number>();
-  const dayItems: string[] = [];
+  const dots = new Set<number>();
+  const items: CalendarReminderItem[] = [];
 
   for (const row of reminders || []) {
     const rowDate = typeof row.due_date === 'string' ? row.due_date.slice(0, 10) : '';
     const parsed = parseIsoDate(rowDate);
     if (!parsed || parsed.y !== y || parsed.m !== m) continue;
 
-    dotSet.add(parsed.d);
+    dots.add(parsed.d);
 
-    if (rowDate === sel && dayItems.length < 4) {
-      const timePrefix =
+    if (rowDate === sel) {
+      const dueTime =
         typeof row.due_time === 'string' && /^\d{1,2}:\d{2}/.test(row.due_time.trim())
-          ? `${row.due_time.trim().slice(0, 5)} `
-          : '';
-      const rawLine = `${timePrefix}${row.title || ''}`.trim();
-      if (rawLine) {
-        dayItems.push(sanitizeWidgetItemText(rawLine, 32));
+          ? row.due_time.trim().slice(0, 5)
+          : null;
+      const title = String(row.title || '').replace(/\s+/g, ' ').trim();
+      if (title) {
+        items.push({
+          title,
+          dueTime,
+          status: String(row.status || 'pending'),
+        });
       }
     }
   }
 
-  const dots = Array.from(dotSet).sort((a, b) => a - b);
-  const chatData: CalendarChatData = { y, m, sel, dots, items: dayItems };
+  return { y, m, sel, dots, items };
+}
 
-  // Гарантируем лимит chat_data <= 1024 байт UTF-8
-  let maxLen = 32;
-  while (Buffer.byteLength(JSON.stringify(chatData), 'utf8') > 1024 && maxLen > 10) {
-    maxLen -= 4;
-    chatData.items = chatData.items.map((item) =>
-      item.length > maxLen ? `${item.slice(0, maxLen - 1).trimEnd()}…` : item
-    );
-  }
-  while (Buffer.byteLength(JSON.stringify(chatData), 'utf8') > 1024 && chatData.items.length > 0) {
-    chatData.items.pop();
+/**
+ * Сборка текста и inline_keyboard для интерактивного календаря на кнопках
+ */
+function buildInlineCalendarPayload(
+  view: CalendarMonthView,
+  baseUrl: string
+): { text: string; reply_markup: { inline_keyboard: Array<Array<Record<string, unknown>>> } } {
+  const monthTitle = `${MONTH_NAMES_RU[view.m]} ${view.y}`;
+  const selectedParsed = parseIsoDate(view.sel);
+  const selectedDay = selectedParsed?.d ?? 1;
+
+  const lines: string[] = [
+    `📅 <b>Календарь Lovia — ${monthTitle}</b>`,
+    '',
+    `📌 <b>Планы на ${formatDateDisplayRu(view.sel)}:</b>`,
+  ];
+
+  if (view.items.length === 0) {
+    lines.push('<i>Нет запланированных дел</i>');
+  } else {
+    const visible = view.items.slice(0, 8);
+    for (const item of visible) {
+      const prefix = item.status === 'completed' ? '✅' : '•';
+      const timeStr = item.dueTime ? `<b>${escapeHtml(item.dueTime)}</b> — ` : '';
+      lines.push(`${prefix} ${timeStr}${escapeHtml(item.title)}`);
+    }
+    if (view.items.length > visible.length) {
+      lines.push(`<i>…и ещё ${view.items.length - visible.length}</i>`);
+    }
   }
 
-  return { chatData, context };
+  const keyboard: Array<Array<Record<string, unknown>>> = [];
+
+  // Шапка навигации по месяцам
+  keyboard.push([
+    { text: '‹', callback_data: `cal:m:-1:${view.y}:${view.m}` },
+    { text: monthTitle, callback_data: 'cal:noop' },
+    { text: '›', callback_data: `cal:m:1:${view.y}:${view.m}` },
+  ]);
+
+  // Дни недели
+  keyboard.push(WEEKDAYS_RU.map((wd) => ({ text: wd, callback_data: 'cal:noop' })));
+
+  // Сетка чисел месяца (7 колонок)
+  const firstWeekday = (new Date(Date.UTC(view.y, view.m, 1)).getUTCDay() + 6) % 7;
+  const daysInMonth = new Date(Date.UTC(view.y, view.m + 1, 0)).getUTCDate();
+
+  let row: Array<Record<string, unknown>> = [];
+  for (let i = 0; i < firstWeekday; i++) {
+    row.push({ text: ' ', callback_data: 'cal:noop' });
+  }
+
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dateKey = formatDateParts(view.y, view.m, d);
+    const hasDot = view.dots.has(d);
+    const isSel = d === selectedDay;
+    let label = String(d);
+    if (isSel && hasDot) {
+      label = `[${d}•]`;
+    } else if (isSel) {
+      label = `[${d}]`;
+    } else if (hasDot) {
+      label = `${d}•`;
+    }
+
+    row.push({ text: label, callback_data: `cal:d:${dateKey}` });
+
+    if (row.length === 7) {
+      keyboard.push(row);
+      row = [];
+    }
+  }
+
+  if (row.length > 0) {
+    while (row.length < 7) {
+      row.push({ text: ' ', callback_data: 'cal:noop' });
+    }
+    keyboard.push(row);
+  }
+
+  // Кнопки действий
+  keyboard.push([
+    { text: '➕ Напоминание', callback_data: `cal:add:${view.sel}` },
+    { text: '✨ Открыть Lovia', web_app: { url: baseUrl } },
+  ]);
+
+  return {
+    text: lines.join('\n'),
+    reply_markup: { inline_keyboard: keyboard },
+  };
+}
+
+/**
+ * Отправка Inline-календаря на кнопках в чат
+ */
+async function sendInlineCalendar(
+  botToken: string,
+  supabase: SupabaseClient | null,
+  chatId: number | string,
+  tgUserId: number | string,
+  baseUrl: string
+): Promise<void> {
+  if (!supabase) {
+    await callTelegramApi(botToken, 'sendMessage', {
+      chat_id: chatId,
+      text: 'Сервис временно недоступен. Попробуйте чуть позже.',
+    });
+    return;
+  }
+
+  const context = await findUserAndActiveCouple(supabase, tgUserId);
+  if (!context.couple) {
+    await callTelegramApi(botToken, 'sendMessage', {
+      chat_id: chatId,
+      text: 'Сначала создайте или подключите пару в Lovia',
+    });
+    return;
+  }
+
+  const tzOffset = typeof context.user?.timezone_offset === 'number' ? context.user.timezone_offset : 0;
+  const today = getLocalTodayParts(tzOffset);
+  const view = await loadCalendarMonthView(supabase, context.couple.id, today.y, today.m, today.dateStr);
+  const payload = buildInlineCalendarPayload(view, baseUrl);
+
+  await callTelegramApi(botToken, 'sendMessage', {
+    chat_id: chatId,
+    text: payload.text,
+    parse_mode: 'HTML',
+    reply_markup: payload.reply_markup,
+  });
 }
 
 /**
@@ -389,45 +606,6 @@ function parseReminderInput(rawText: string): { title: string; dueTime: string |
   const title = [before, after].filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
 
   return { title, dueTime };
-}
-
-/**
- * Отправка виджета календаря в чат
- */
-async function sendCalendarWidget(
-  botToken: string,
-  supabase: SupabaseClient | null,
-  chatId: number | string,
-  tgUserId: number | string
-): Promise<void> {
-  if (!supabase) {
-    await callTelegramApi(botToken, 'sendMessage', {
-      chat_id: chatId,
-      text: 'Сервис временно недоступен. Попробуйте чуть позже.',
-    });
-    return;
-  }
-
-  const context = await findUserAndActiveCouple(supabase, tgUserId);
-  if (!context.couple) {
-    await callTelegramApi(botToken, 'sendMessage', {
-      chat_id: chatId,
-      text: 'Сначала создайте или подключите пару в Lovia',
-    });
-    return;
-  }
-
-  const tzOffset = typeof context.user?.timezone_offset === 'number' ? context.user.timezone_offset : 0;
-  const today = getLocalTodayParts(tzOffset);
-  const { chatData } = await buildCalendarChatData(supabase, tgUserId, today.y, today.m, today.dateStr);
-
-  await callTelegramApi(botToken, 'sendWidget', {
-    chat_id: chatId,
-    html: CALENDAR_WIDGET_HTML,
-    chat_data: JSON.stringify(chatData),
-    allow_queries: true,
-    caption: '📅 Календарь напоминаний Lovia',
-  });
 }
 
 /**
@@ -460,7 +638,7 @@ function getChannelUrl(): string {
   if (channelId.startsWith('http://') || channelId.startsWith('https://')) {
     return channelId;
   }
-  let clean = channelId.replace(/^(?:https?:\/\/)?t\.me\//i, '').replace(/^@/, '');
+  const clean = channelId.replace(/^(?:https?:\/\/)?t\.me\//i, '').replace(/^@/, '');
   if (!clean.startsWith('-') && clean.length > 0) {
     return `https://t.me/${clean}`;
   }
@@ -560,157 +738,234 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const baseUrl = process.env.APP_URL || (host ? `https://${host}` : 'https://lovia.app');
 
     // =========================================================================
-    // 1. Обработка интерактивных запросов от HTML-виджета (update.widget_query)
-    // =========================================================================
-    const widgetQuery = update?.widget_query;
-    if (widgetQuery && botToken) {
-      const widgetQueryId: string = widgetQuery.id;
-      const queryData: string = typeof widgetQuery.data === 'string' ? widgetQuery.data.trim() : '';
-      const fromUserId = widgetQuery.from?.id;
-      const chatId = widgetQuery.message?.chat?.id;
-      const messageId = widgetQuery.message?.message_id;
-      const supabase = getSupabaseAdmin();
-
-      if (!supabase || !fromUserId) {
-        await callTelegramApi(botToken, 'answerWidgetQuery', {
-          widget_query_id: widgetQueryId,
-        });
-        return res.status(200).json({ ok: true });
-      }
-
-      // 1a. Клик по дню: d:YYYY-MM-DD
-      if (queryData.startsWith('d:')) {
-        const dateStr = queryData.slice(2).trim();
-        const parsed = parseIsoDate(dateStr);
-        if (parsed) {
-          const { chatData } = await buildCalendarChatData(
-            supabase,
-            fromUserId,
-            parsed.y,
-            parsed.m,
-            dateStr
-          );
-          const serialized = JSON.stringify(chatData);
-
-          if (chatId && messageId) {
-            await callTelegramApi(botToken, 'editMessageWidgetData', {
-              chat_id: chatId,
-              message_id: messageId,
-              chat_data: serialized,
-            });
-          }
-
-          await callTelegramApi(botToken, 'answerWidgetQuery', {
-            widget_query_id: widgetQueryId,
-            data: serialized,
-          });
-          return res.status(200).json({ ok: true });
-        }
-      }
-
-      // 1b. Смена месяца: m:-1:Y:M или m:1:Y:M
-      const monthMatch = /^m:(-?1):(\d{4}):(\d{1,2})$/.exec(queryData);
-      if (monthMatch) {
-        const delta = Number(monthMatch[1]);
-        const reqYear = Number(monthMatch[2]);
-        const reqMonth = Number(monthMatch[3]);
-        const shifted = new Date(Date.UTC(reqYear, reqMonth + delta, 1));
-        const nextY = shifted.getUTCFullYear();
-        const nextM = shifted.getUTCMonth();
-        const firstDay = formatDateParts(nextY, nextM, 1);
-
-        const { chatData } = await buildCalendarChatData(
-          supabase,
-          fromUserId,
-          nextY,
-          nextM,
-          firstDay
-        );
-        const serialized = JSON.stringify(chatData);
-
-        if (chatId && messageId) {
-          await callTelegramApi(botToken, 'editMessageWidgetData', {
-            chat_id: chatId,
-            message_id: messageId,
-            chat_data: serialized,
-          });
-        }
-
-        await callTelegramApi(botToken, 'answerWidgetQuery', {
-          widget_query_id: widgetQueryId,
-          data: serialized,
-        });
-        return res.status(200).json({ ok: true });
-      }
-
-      // 1c. Кнопка «+ Напоминание»: add:YYYY-MM-DD
-      if (queryData.startsWith('add:')) {
-        const dateStr = queryData.slice(4).trim();
-        const parsed = parseIsoDate(dateStr);
-
-        await callTelegramApi(botToken, 'answerWidgetQuery', {
-          widget_query_id: widgetQueryId,
-        });
-
-        if (parsed && chatId) {
-          const { couple } = await findUserAndActiveCouple(supabase, fromUserId);
-          if (!couple) {
-            await callTelegramApi(botToken, 'sendMessage', {
-              chat_id: chatId,
-              text: 'Сначала создайте или подключите пару в Lovia',
-            });
-          } else {
-            await callTelegramApi(botToken, 'sendMessage', {
-              chat_id: chatId,
-              text:
-                `${FORCE_REPLY_PREFIX}${dateStr} (можно со временем, например: Ужин в 20:00).\n` +
-                `ID виджета: ${messageId ?? ''}`,
-              reply_markup: {
-                force_reply: true,
-                selective: true,
-              },
-            });
-          }
-        }
-        return res.status(200).json({ ok: true });
-      }
-
-      await callTelegramApi(botToken, 'answerWidgetQuery', {
-        widget_query_id: widgetQueryId,
-      });
-      return res.status(200).json({ ok: true });
-    }
-
-    // =========================================================================
-    // 2. Обработка callback_query (проверка подписки и кнопка "📅 Календарь")
+    // 1. Обработка callback_query (Inline-календарь на кнопках и проверка подписки)
     // =========================================================================
     const callbackQuery = update?.callback_query;
     if (callbackQuery) {
       const callbackData: string = callbackQuery.data || '';
+      const cbUserId = callbackQuery.from?.id;
+      const cbChatId = callbackQuery.message?.chat?.id;
+      const cbMessageId = callbackQuery.message?.message_id;
 
+      // Пустые ячейки и заголовки дней недели в Inline-календаре
+      if (callbackData === 'cal:noop') {
+        if (botToken) {
+          await callTelegramApi(botToken, 'answerCallbackQuery', {
+            callback_query_id: callbackQuery.id,
+          });
+        }
+        return res.status(200).json({ ok: true });
+      }
+
+      // Открытие Inline-календаря по кнопке «📅 Календарь»
       if (callbackData === 'open_calendar') {
-        const cbUserId = callbackQuery.from?.id;
-        const cbChatId = callbackQuery.message?.chat?.id;
         if (botToken) {
           await callTelegramApi(botToken, 'answerCallbackQuery', {
             callback_query_id: callbackQuery.id,
           });
           if (cbChatId && cbUserId) {
             const supabase = getSupabaseAdmin();
-            await sendCalendarWidget(botToken, supabase, cbChatId, cbUserId);
+            await sendInlineCalendar(botToken, supabase, cbChatId, cbUserId, baseUrl);
             await trackEvent(`tg_${cbUserId}`, 'bot_calendar_opened', { source: 'inline_button' });
           }
         }
         return res.status(200).json({ ok: true });
       }
 
-      if (callbackData === 'check_subscription' || callbackData.startsWith('check_subscription:')) {
-        const userId = callbackQuery.from?.id;
-        const chatId = callbackQuery.message?.chat?.id;
-        const messageId = callbackQuery.message?.message_id;
+      // Клик по дню в Inline-календаре: cal:d:YYYY-MM-DD
+      if (callbackData.startsWith('cal:d:')) {
+        if (botToken) {
+          const dateStr = callbackData.slice('cal:d:'.length).trim();
+          const parsed = parseIsoDate(dateStr);
+          const supabase = getSupabaseAdmin();
 
-        if (botToken && userId) {
-          const { subscribed } = await checkChannelSubscription(userId);
+          if (parsed && supabase && cbUserId && cbChatId && cbMessageId) {
+            const context = await findUserAndActiveCouple(supabase, cbUserId);
+            if (!context.couple) {
+              await callTelegramApi(botToken, 'answerCallbackQuery', {
+                callback_query_id: callbackQuery.id,
+                text: 'Сначала создайте или подключите пару в Lovia',
+                show_alert: true,
+              });
+              return res.status(200).json({ ok: true });
+            }
+
+            const view = await loadCalendarMonthView(
+              supabase,
+              context.couple.id,
+              parsed.y,
+              parsed.m,
+              dateStr
+            );
+            const payload = buildInlineCalendarPayload(view, baseUrl);
+
+            await callTelegramApi(botToken, 'editMessageText', {
+              chat_id: cbChatId,
+              message_id: cbMessageId,
+              text: payload.text,
+              parse_mode: 'HTML',
+              reply_markup: payload.reply_markup,
+            });
+          }
+
+          await callTelegramApi(botToken, 'answerCallbackQuery', {
+            callback_query_id: callbackQuery.id,
+          });
+        }
+        return res.status(200).json({ ok: true });
+      }
+
+      // Переключение месяца в Inline-календаре: cal:m:-1:Y:M или cal:m:1:Y:M
+      const monthMatch = /^cal:m:(-?1):(\d{4}):(\d{1,2})$/.exec(callbackData);
+      if (monthMatch) {
+        if (botToken) {
+          const delta = Number(monthMatch[1]);
+          const reqYear = Number(monthMatch[2]);
+          const reqMonth = Number(monthMatch[3]);
+          const shifted = new Date(Date.UTC(reqYear, reqMonth + delta, 1));
+          const nextY = shifted.getUTCFullYear();
+          const nextM = shifted.getUTCMonth();
+          const supabase = getSupabaseAdmin();
+
+          if (supabase && cbUserId && cbChatId && cbMessageId) {
+            const context = await findUserAndActiveCouple(supabase, cbUserId);
+            if (!context.couple) {
+              await callTelegramApi(botToken, 'answerCallbackQuery', {
+                callback_query_id: callbackQuery.id,
+                text: 'Сначала создайте или подключите пару в Lovia',
+                show_alert: true,
+              });
+              return res.status(200).json({ ok: true });
+            }
+
+            const tzOffset =
+              typeof context.user?.timezone_offset === 'number' ? context.user.timezone_offset : 0;
+            const today = getLocalTodayParts(tzOffset);
+            const targetDate =
+              today.y === nextY && today.m === nextM
+                ? today.dateStr
+                : formatDateParts(nextY, nextM, 1);
+
+            const view = await loadCalendarMonthView(
+              supabase,
+              context.couple.id,
+              nextY,
+              nextM,
+              targetDate
+            );
+            const payload = buildInlineCalendarPayload(view, baseUrl);
+
+            await callTelegramApi(botToken, 'editMessageText', {
+              chat_id: cbChatId,
+              message_id: cbMessageId,
+              text: payload.text,
+              parse_mode: 'HTML',
+              reply_markup: payload.reply_markup,
+            });
+          }
+
+          await callTelegramApi(botToken, 'answerCallbackQuery', {
+            callback_query_id: callbackQuery.id,
+          });
+        }
+        return res.status(200).json({ ok: true });
+      }
+
+      // Кнопка «➕ Напоминание» в Inline-календаре: cal:add:YYYY-MM-DD
+      if (callbackData.startsWith('cal:add:')) {
+        if (botToken) {
+          const dateStr = callbackData.slice('cal:add:'.length).trim();
+          const parsed = parseIsoDate(dateStr);
+
+          await callTelegramApi(botToken, 'answerCallbackQuery', {
+            callback_query_id: callbackQuery.id,
+          });
+
+          if (parsed && cbChatId && cbUserId) {
+            const supabase = getSupabaseAdmin();
+            if (!supabase) {
+              await callTelegramApi(botToken, 'sendMessage', {
+                chat_id: cbChatId,
+                text: 'Сервис временно недоступен. Попробуйте чуть позже.',
+              });
+              return res.status(200).json({ ok: true });
+            }
+
+            const { couple } = await findUserAndActiveCouple(supabase, cbUserId);
+            if (!couple) {
+              await callTelegramApi(botToken, 'sendMessage', {
+                chat_id: cbChatId,
+                text: 'Сначала создайте или подключите пару в Lovia',
+              });
+            } else {
+              await callTelegramApi(botToken, 'sendMessage', {
+                chat_id: cbChatId,
+                text:
+                  `${FORCE_REPLY_PREFIX}${dateStr} (можно со временем, например: Ужин в 20:00).\n` +
+                  `ID календаря: ${cbMessageId ?? ''}`,
+                reply_markup: {
+                  force_reply: true,
+                  selective: true,
+                },
+              });
+            }
+          }
+        }
+        return res.status(200).json({ ok: true });
+      }
+
+      // Мини-игра «3 карты судьбы» (Inline-кнопки fallback)
+      if (callbackData.startsWith('game:')) {
+        if (botToken && cbChatId && cbMessageId) {
+          const pickMatch = /^game:p:(\d+),(\d+),(\d+):([0-2]):(\d+)$/.exec(callbackData);
+          const doneMatch = /^game:ok:(\d+),(\d+),(\d+):([0-2]):(\d+)$/.exec(callbackData);
+          const newMatch = /^game:new:(\d+)$/.exec(callbackData);
+
+          let payload: ReturnType<typeof buildGameInlinePayload> | null = null;
+          let toastText: string | undefined;
+
+          if (pickMatch) {
+            const hand: [number, number, number] = [
+              Number(pickMatch[1]),
+              Number(pickMatch[2]),
+              Number(pickMatch[3]),
+            ];
+            payload = buildGameInlinePayload(hand, Number(pickMatch[4]), Number(pickMatch[5]), false);
+          } else if (doneMatch) {
+            const hand: [number, number, number] = [
+              Number(doneMatch[1]),
+              Number(doneMatch[2]),
+              Number(doneMatch[3]),
+            ];
+            payload = buildGameInlinePayload(hand, Number(doneMatch[4]), Number(doneMatch[5]), true);
+            toastText = 'Задание выполнено ✓';
+          } else if (newMatch) {
+            const hand = dealGameHand();
+            payload = buildGameInlinePayload(hand, null, Number(newMatch[1]), false);
+          }
+
+          if (payload) {
+            await callTelegramApi(botToken, 'editMessageText', {
+              chat_id: cbChatId,
+              message_id: cbMessageId,
+              text: payload.text,
+              parse_mode: 'HTML',
+              reply_markup: payload.reply_markup,
+            });
+          }
+
+          await callTelegramApi(botToken, 'answerCallbackQuery', {
+            callback_query_id: callbackQuery.id,
+            ...(toastText ? { text: toastText } : {}),
+          });
+        }
+        return res.status(200).json({ ok: true });
+      }
+
+      // Проверка обязательной подписки на канал
+      if (callbackData === 'check_subscription' || callbackData.startsWith('check_subscription:')) {
+        if (botToken && cbUserId) {
+          const { subscribed } = await checkChannelSubscription(cbUserId);
 
           if (subscribed) {
             await callTelegramApi(botToken, 'answerCallbackQuery', {
@@ -752,10 +1007,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             };
 
             let edited = false;
-            if (chatId && messageId) {
+            if (cbChatId && cbMessageId) {
               const editJson = await callTelegramApi(botToken, 'editMessageText', {
-                chat_id: chatId,
-                message_id: messageId,
+                chat_id: cbChatId,
+                message_id: cbMessageId,
                 text: welcomeText,
                 parse_mode: 'HTML',
                 reply_markup: openMarkup,
@@ -763,16 +1018,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               edited = editJson?.ok === true;
             }
 
-            if (!edited && chatId) {
+            if (!edited && cbChatId) {
               await callTelegramApi(botToken, 'sendMessage', {
-                chat_id: chatId,
+                chat_id: cbChatId,
                 text: welcomeText,
                 parse_mode: 'HTML',
                 reply_markup: openMarkup,
               });
             }
 
-            await trackEvent(`tg_${userId}`, 'bot_sub_verified', {
+            await trackEvent(`tg_${cbUserId}`, 'bot_sub_verified', {
               has_invite_param: Boolean(startParam),
             });
           } else {
@@ -789,14 +1044,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     // =========================================================================
-    // 3. Обработка текстовых сообщений (ForceReply, /calendar, /start)
+    // 2. Обработка текстовых сообщений (ForceReply, /calendar, /start)
     // =========================================================================
     const message = update?.message;
     const chatId = message?.chat?.id;
     const text: string = message?.text || '';
     const fromUser = message?.from;
 
-    // 3a. Ответ пользователя на ForceReply для создания напоминания из виджета
+    // 2a. Ответ пользователя на ForceReply для создания напоминания из Inline-календаря
     const replyToText: string = message?.reply_to_message?.text || '';
     if (chatId && fromUser?.id && replyToText.startsWith(FORCE_REPLY_PREFIX)) {
       if (!botToken) {
@@ -813,10 +1068,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
 
       const dateMatch = /на\s+(\d{4}-\d{2}-\d{2})/.exec(replyToText);
-      const widgetIdMatch = /ID виджета:\s*(\d+)/.exec(replyToText);
+      const calendarMsgMatch = /ID календаря:\s*(\d+)/.exec(replyToText);
       const dateStr = dateMatch?.[1] || '';
       const parsedDate = parseIsoDate(dateStr);
-      const widgetMessageId = widgetIdMatch ? Number(widgetIdMatch[1]) : null;
+      const calendarMessageId = calendarMsgMatch ? Number(calendarMsgMatch[1]) : null;
 
       if (!parsedDate) {
         await callTelegramApi(botToken, 'sendMessage', {
@@ -832,7 +1087,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           chat_id: chatId,
           text:
             `${FORCE_REPLY_PREFIX}${dateStr} (укажите текст напоминания, например: Ужин в 20:00).\n` +
-            `ID виджета: ${widgetMessageId ?? ''}`,
+            `ID календаря: ${calendarMessageId ?? ''}`,
           reply_markup: { force_reply: true, selective: true },
         });
         return res.status(200).json({ ok: true });
@@ -910,42 +1165,57 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
       }
 
-      // Обновляем исходный HTML-виджет календаря свежим chat_data
-      if (widgetMessageId) {
-        const { chatData } = await buildCalendarChatData(
+      // Обновляем исходное сообщение Inline-календаря свежими данными
+      if (calendarMessageId) {
+        const view = await loadCalendarMonthView(
           supabase,
-          fromUser.id,
+          couple.id,
           parsedDate.y,
           parsedDate.m,
           dateStr
         );
-        await callTelegramApi(botToken, 'editMessageWidgetData', {
+        const payload = buildInlineCalendarPayload(view, baseUrl);
+        await callTelegramApi(botToken, 'editMessageText', {
           chat_id: chatId,
-          message_id: widgetMessageId,
-          chat_data: JSON.stringify(chatData),
+          message_id: calendarMessageId,
+          text: payload.text,
+          parse_mode: 'HTML',
+          reply_markup: payload.reply_markup,
         });
       }
 
       await callTelegramApi(botToken, 'sendMessage', {
         chat_id: chatId,
-        text: `✅ Напоминание добавлено на ${dateStr}!`,
+        text: `✅ Напоминание добавлено на ${formatDateDisplayRu(dateStr)}!`,
       });
 
       return res.status(200).json({ ok: true });
     }
 
-    // 3b. Команда /calendar
+    // 2b. Команда /game — мини-игра «3 карты судьбы» (сначала HTML-виджет sendWidget, с fallback на Inline-кнопки)
+    if (chatId && /^\/game(?:@\w+)?(?:\s|$)/i.test(text.trim())) {
+      if (!botToken) {
+        return res.status(200).json({ ok: true });
+      }
+      const mode = await sendCardsGame(botToken, chatId);
+      if (fromUser?.id) {
+        await trackEvent(`tg_${fromUser.id}`, 'bot_game_opened', { game: '3_cards', mode });
+      }
+      return res.status(200).json({ ok: true });
+    }
+
+    // 2c. Команда /calendar — отправка Inline-календаря на кнопках
     if (chatId && /^\/calendar(?:@\w+)?(?:\s|$)/i.test(text.trim())) {
       if (!botToken || !fromUser?.id) {
         return res.status(200).json({ ok: true });
       }
       const supabase = getSupabaseAdmin();
-      await sendCalendarWidget(botToken, supabase, chatId, fromUser.id);
+      await sendInlineCalendar(botToken, supabase, chatId, fromUser.id, baseUrl);
       await trackEvent(`tg_${fromUser.id}`, 'bot_calendar_opened', { source: 'command' });
       return res.status(200).json({ ok: true });
     }
 
-    // 3c. Команда /start
+    // 2d. Команда /start
     if (chatId && text.startsWith('/start')) {
       const startParam = text.replace(/^\/start(?:@\w+)?/i, '').trim();
       const webAppUrl = startParam

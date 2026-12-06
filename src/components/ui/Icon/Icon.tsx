@@ -53,7 +53,15 @@ export type IconName =
   | 'star'
   | 'paw'
   | 'plane'
-  | 'mail';
+  | 'mail'
+  | 'snowflake'
+  | 'flower'
+  | 'leaf'
+  | 'zap'
+  | 'dice'
+  | 'wallet'
+  | 'arrow-right'
+  | 'flame';
 
 export interface IconProps extends React.SVGAttributes<SVGElement> {
   name: IconName;
@@ -461,6 +469,81 @@ export const Icon: React.FC<IconProps> = ({
             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
             <polyline points="22,6 12,13 2,6" />
           </>
+        );
+
+      case 'snowflake':
+        return (
+          <>
+            <path d="M12 2.8v18.4" />
+            <path d="M4.1 7.4l15.8 9.2" />
+            <path d="M19.9 7.4L4.1 16.6" />
+            <path d="M9.6 4.8L12 7.2l2.4-2.4" />
+            <path d="M9.6 19.2L12 16.8l2.4 2.4" />
+            <path d="M4.7 10.6L7.8 9.6 6.8 6.5" />
+            <path d="M19.3 13.4l-3.1 1 1 3.1" />
+            <path d="M17.2 6.5l-1 3.1 3.1 1" />
+            <path d="M6.8 17.5l1-3.1-3.1-1" />
+          </>
+        );
+
+      case 'flower':
+        return (
+          <>
+            <circle cx="12" cy="12" r="2.4" />
+            <path d="M12 9.6C10.5 7.2 9.5 4.2 12 3.2c2.5 1 1.5 4 0 6.4z" />
+            <path d="M14.3 11.2c2.6-.7 5.5-.6 5.9 1.9-1.7 1.9-4.2.5-5.9-1.9z" />
+            <path d="M13.5 13.9c1.9 2 2.8 4.8.7 6.3-2.3-.7-2-3.5-.7-6.3z" />
+            <path d="M10.5 13.9c1.3 2.8 1.6 5.6-.7 6.3-2.1-1.5-1.2-4.3.7-6.3z" />
+            <path d="M9.7 11.2c-1.7 2.4-4.2 3.8-5.9 1.9.4-2.5 3.3-2.6 5.9-1.9z" />
+          </>
+        );
+
+      case 'leaf':
+        return (
+          <>
+            <path d="M19.5 4.5C13 4.5 6.5 8 5.2 15.2c-.3 1.8.8 3.6 2.6 3.6 7.2-1.3 11.7-7.8 11.7-14.3z" />
+            <path d="M4.5 19.5c2.8-2.8 6.2-6.2 10.5-10.5" />
+            <path d="M10.5 13.5h4.2" />
+          </>
+        );
+
+      case 'zap':
+        return (
+          <path d="M13.2 2.8L4.8 13.4h6.4l-1 7.8 9-10.8h-6.4l.4-7.6z" />
+        );
+
+      case 'dice':
+        return (
+          <>
+            <rect x="3.5" y="3.5" width="17" height="17" rx="3.8" />
+            <circle cx="8.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+            <circle cx="15.5" cy="8.5" r="1.2" fill="currentColor" stroke="none" />
+            <circle cx="12" cy="12" r="1.2" fill="currentColor" stroke="none" />
+            <circle cx="8.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+            <circle cx="15.5" cy="15.5" r="1.2" fill="currentColor" stroke="none" />
+          </>
+        );
+
+      case 'wallet':
+        return (
+          <>
+            <path d="M19 7H5a2 2 0 00-2 2v9a2.5 2.5 0 002.5 2.5H19a2 2 0 002-2V9a2 2 0 00-2-2z" />
+            <path d="M17 7V5.4a1.8 1.8 0 00-2.1-1.8L5.2 5.4A1.8 1.8 0 003.8 7" />
+            <circle cx="16.5" cy="13.8" r="1.2" fill="currentColor" stroke="none" />
+          </>
+        );
+
+      case 'arrow-right':
+        return (
+          <>
+            <path d="M5 12h14" />
+            <path d="M13.5 6.5L19 12l-5.5 5.5" />
+          </>
+        );
+
+      case 'flame':
+        return (
+          <path d="M12.3 2.8c.4 3.4-2.2 5.1-2.2 7.8 0 1.4.9 2.3 2 2.3 1.4 0 2.3-1.2 2.2-2.7 2.3 1.4 3.7 3.7 3.7 6.2a6 6 0 01-12 0c0-3.9 2.8-7.4 6.3-13.6z" />
         );
 
       default:

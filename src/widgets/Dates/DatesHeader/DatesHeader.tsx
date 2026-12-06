@@ -1,47 +1,42 @@
 import React from 'react';
 import { DateMemorySort } from '../../../types/dates';
 import { Icon } from '../../../components/ui/Icon/Icon';
+import { Mascot } from '../../../components/ui/Mascot/Mascot';
 import { SketchUnderline, SketchDoodle } from '../../../components/ui/SketchDecor/SketchDecor';
-import { pluralizeRu } from '../../../utils/dateCalculations';
+import { telegramService } from '../../../services/telegramService';
 import { useSpaceMode } from '../../../hooks/useSpaceMode';
 import './DatesHeader.css';
 
 export interface DatesHeaderProps {
-  heldDatesCount: number;
-  memoriesWithPhotosCount?: number;
-  totalPhotosCount?: number;
   sortOrder: DateMemorySort;
   onSortChange: (sort: DateMemorySort) => void;
   availableYears: string[];
   selectedYear: string;
   onYearChange: (year: string) => void;
-  onOpenQuickList?: () => void;
-  onOpenAlbum?: () => void;
+  onOpenDateIdeas: () => void;
 }
 
 export const DatesHeader: React.FC<DatesHeaderProps> = ({
-  heldDatesCount,
-  memoriesWithPhotosCount,
-  totalPhotosCount,
   sortOrder,
   onSortChange,
   availableYears,
   selectedYear,
   onYearChange,
-  onOpenQuickList,
-  onOpenAlbum,
+  onOpenDateIdeas,
 }) => {
   const { isFriendship } = useSpaceMode();
-  const photosCount = totalPhotosCount !== undefined ? totalPhotosCount : (memoriesWithPhotosCount || 0);
 
-  const datesLabel = isFriendship
-    ? pluralizeRu(heldDatesCount, 'встреча', 'встречи', 'встреч')
-    : pluralizeRu(heldDatesCount, 'свидание', 'свидания', 'свиданий');
-  const photosLabel = pluralizeRu(photosCount, 'фотография', 'фотографии', 'фотографий');
+  const handleOpenIdeas = () => {
+    telegramService.hapticImpact('light');
+    onOpenDateIdeas();
+  };
 
   return (
-    <header className="dates-header" aria-label={isFriendship ? 'Шапка дневника встреч' : 'Шапка дневника свиданий'}>
-      {/* 1. Header Hero with Clean Title & Compact Pills */}
+    <header
+      className="dates-header"
+      aria-label={isFriendship ? 'Шапка дневника встреч' : 'Шапка дневника свиданий'}
+    >
+      {/* 1. Header Title */}
       <div className="dates-header__hero">
         <div className="dates-header__titles">
           <div className="dates-header__title-row">
@@ -51,43 +46,55 @@ export const DatesHeader: React.FC<DatesHeaderProps> = ({
           <SketchUnderline width={76} variant="wave" className="dates-header__title-underline" />
         </div>
 
-        {/* Compact Stat Bar with Divider (Unified row / card without borders) */}
-        <div className="dates-header__stats" aria-label="Статистика дневника">
-          <div className="dates-header__stats-card">
-            <button
-              type="button"
-              className="dates-header__stat-pill dates-header__stat-pill--dates"
-              onClick={onOpenQuickList}
-              title={isFriendship ? 'Открыть мини-список встреч' : 'Открыть мини-список свиданий'}
-              aria-label={
-                isFriendship
-                  ? `Открыть список встреч: ${heldDatesCount} ${datesLabel}`
-                  : `Открыть список свиданий: ${heldDatesCount} ${datesLabel}`
-              }
-            >
-              <Icon name="calendar" size={14} className="dates-header__stat-pill-icon" />
-              <span className="dates-header__stat-val">{heldDatesCount}</span>
-              <span className="dates-header__stat-txt">{datesLabel}</span>
-            </button>
+        {/* 2. Prominent Scrapbook Card: «Придумать свидание / встречу» */}
+        <article
+          className="dates-idea-hero sketch-card"
+          role="button"
+          tabIndex={0}
+          onClick={handleOpenIdeas}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' || e.key === ' ') {
+              e.preventDefault();
+              handleOpenIdeas();
+            }
+          }}
+          aria-label={
+            isFriendship
+              ? 'Придумать встречу. Подберём готовую идею под ваш город, бюджет и настроение.'
+              : 'Придумать свидание. Подберём готовую идею под ваш город, бюджет и настроение.'
+          }
+        >
+          <div className="dates-idea-hero__top">
+            <div className="dates-idea-hero__content">
+              <h2 className="dates-idea-hero__title">
+                Придумать{' '}
+                <span className="dates-idea-hero__title-end">
+                  {isFriendship ? 'встречу' : 'свидание'}
+                  <Icon name="sparkles" size={17} className="dates-idea-hero__title-icon" />
+                </span>
+              </h2>
+              <p className="dates-idea-hero__desc">
+                Не знаете, куда сходить? Подберём готовую идею под ваш город, бюджет и настроение
+              </p>
+            </div>
 
-            <div className="dates-header__stat-divider" aria-hidden="true" />
-
-            <button
-              type="button"
-              className="dates-header__stat-pill dates-header__stat-pill--photos"
-              onClick={onOpenAlbum}
-              title="Открыть общий фотоальбом"
-              aria-label={`Открыть общий фотоальбом: ${photosCount} ${photosLabel}`}
-            >
-              <Icon name="camera" size={14} className="dates-header__stat-pill-icon" />
-              <span className="dates-header__stat-val">{photosCount}</span>
-              <span className="dates-header__stat-txt">{photosLabel}</span>
-            </button>
+            <div className="dates-idea-hero__mascot" aria-hidden="true">
+              <Mascot
+                name={isFriendship ? '12_date_coffee' : '34_lying_dreaming'}
+                size={68}
+                eager
+              />
+            </div>
           </div>
-        </div>
+
+          <span className="btn btn--primary sketch-pill dates-idea-hero__cta">
+            <span>Подобрать идею</span>
+            <Icon name="arrow-right" size={16} />
+          </span>
+        </article>
       </div>
 
-      {/* 2. Unified Controls: Compact Years Tabs + Sort Toggle */}
+      {/* 3. Unified Controls: Compact Years Tabs + Sort Toggle */}
       <div className="dates-header__controls">
         <div className="dates-header__years-scroll" role="tablist" aria-label="Фильтр по годам">
           <button

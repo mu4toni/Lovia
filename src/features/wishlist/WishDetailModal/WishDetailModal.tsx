@@ -172,7 +172,7 @@ export const WishDetailModal: React.FC<WishDetailModalProps> = ({
               <span>
                 {item.isReserved
                   ? 'Отменить бронь подарка'
-                  : 'Я подарю это! 🤫 (тайно)'}
+                  : 'Я подарю это (тайно)'}
               </span>
             </button>
           )}

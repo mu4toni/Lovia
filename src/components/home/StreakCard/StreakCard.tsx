@@ -208,7 +208,7 @@ export const StreakCard: React.FC<StreakCardProps> = ({ profile }) => {
       if (res.justLitToday) {
         telegramService.hapticNotification('success');
         showToast({
-          title: 'Огонёк зажёгся! 🔥',
+          title: 'Огонёк зажёгся!',
           message: `Ваша серия теперь ${res.count} ${pluralizeRu(res.count, 'день', 'дня', 'дней')}`,
           type: 'love',
         });

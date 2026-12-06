@@ -388,6 +388,24 @@ class TelegramService {
   }
 
   /**
+   * Открыть внешнюю ссылку (например, Яндекс Карты) через Telegram WebApp SDK или новую вкладку
+   */
+  openLink(url: string): void {
+    const tg = this.webApp;
+    if (tg && typeof tg.openLink === 'function') {
+      try {
+        tg.openLink(url);
+        return;
+      } catch (e) {
+        console.warn('[TelegramService] openLink error:', e);
+      }
+    }
+    if (typeof window !== 'undefined') {
+      window.open(url, '_blank', 'noopener,noreferrer');
+    }
+  }
+
+  /**
    * Открыть Telegram-ссылку внутри клиента Telegram (например, канал)
    */
   openTelegramLink(url: string): void {

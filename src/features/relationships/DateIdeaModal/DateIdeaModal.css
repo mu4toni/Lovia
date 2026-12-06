@@ -1,0 +1,685 @@
+/* ==========================================================================
+   LOVIA — DateIdeaModal («Придумать свидание / встречу»)
+   Scrapbook 2-step generator with City Autocomplete, Custom Budget & Highlights
+   ========================================================================== */
+
+.date-idea-filters {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.date-idea-season-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+body .date-idea-season-pill.paper-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-cocoa);
+  background: var(--accent-soft-light);
+  border: 1.4px solid var(--border-dashed);
+  border-radius: var(--radius-sketch-tag);
+}
+
+.date-idea-season-pill__icon {
+  color: var(--accent-text, var(--accent-primary));
+  flex-shrink: 0;
+}
+
+.date-idea-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.date-idea-field__label {
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-cocoa);
+  line-height: 1.25;
+}
+
+.date-idea-field__optional {
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+/* City input + autocomplete dropdown anchor */
+.date-idea-city-anchor {
+  position: relative;
+  width: 100%;
+}
+
+.date-idea-city-input-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--bg-paper);
+  border: 1.8px solid var(--sketch-border);
+  border-radius: 16px 13px 15px 14px / 14px 16px 13px 15px;
+  box-shadow: 2px 2.5px 0 var(--sketch-shadow);
+  padding: 0 12px;
+  min-height: 44px;
+  transition: border-color var(--duration-fast) ease, box-shadow var(--duration-fast) ease;
+}
+
+.date-idea-city-input-wrap:focus-within {
+  border-color: var(--accent-primary);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.date-idea-city-input-icon {
+  color: var(--accent-text, var(--accent-primary));
+  flex-shrink: 0;
+  margin-right: 8px;
+}
+
+.date-idea-city-input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 10px 0;
+  font-family: var(--font-sans);
+  font-size: 14.5px;
+  font-weight: 600;
+  color: var(--text-cocoa);
+}
+
+.date-idea-city-input::placeholder {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.date-idea-city-clear {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  border: none;
+  background: var(--bg-surface-subtle, rgba(73, 55, 47, 0.08));
+  color: var(--text-secondary);
+  cursor: pointer;
+  margin-left: 4px;
+}
+
+/* Autocomplete Dropdown (.sketch-card) */
+body .date-idea-city-dropdown.sketch-card {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  right: 0;
+  z-index: 40;
+  max-height: 230px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  background-color: var(--bg-card);
+  border-color: var(--sketch-border-strong, var(--sketch-border));
+  box-shadow: 3px 5px 0 var(--sketch-shadow), 0 12px 24px rgba(0, 0, 0, 0.14);
+}
+
+.date-idea-city-dropdown__group {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.date-idea-city-dropdown__heading {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  padding: 5px 9px 2px;
+}
+
+.date-idea-city-dropdown__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 38px;
+  padding: 7px 9px;
+  border: none;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--text-cocoa);
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease;
+}
+
+.date-idea-city-dropdown__item:hover,
+.date-idea-city-dropdown__item:active {
+  background: var(--accent-soft-light);
+}
+
+.date-idea-city-dropdown__item--selected {
+  background: var(--accent-soft);
+  color: var(--accent-text, var(--accent-primary));
+  font-weight: 700;
+}
+
+.date-idea-city-dropdown__item--custom {
+  border-top: 1px dashed var(--sketch-border);
+  border-radius: 10px;
+  margin-top: 2px;
+  color: var(--accent-text, var(--accent-primary));
+  font-weight: 700;
+}
+
+.date-idea-city-dropdown__icon {
+  color: var(--accent-text, var(--accent-primary));
+  flex-shrink: 0;
+  opacity: 0.85;
+}
+
+.date-idea-city-dropdown__text-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+
+.date-idea-city-dropdown__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.date-idea-city-dropdown__region {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.date-idea-city-dropdown__status {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  padding: 6px 10px;
+}
+
+/* Quick city suggestion chips */
+.date-idea-city-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+body .date-idea-city-chip.paper-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 11px;
+  min-height: 30px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  background: var(--bg-paper);
+  border: 1.5px solid var(--sketch-border);
+  border-radius: var(--radius-sketch-tag);
+  cursor: pointer;
+  transition: background-color var(--duration-fast) ease,
+              border-color var(--duration-fast) ease,
+              color var(--duration-fast) ease,
+              transform var(--duration-fast) var(--ease-tactile);
+}
+
+body .date-idea-city-chip.paper-tag:active {
+  transform: scale(0.96);
+}
+
+body .date-idea-city-chip--active.paper-tag {
+  background: var(--accent-soft) !important;
+  border-color: var(--accent-primary) !important;
+  color: var(--accent-text, var(--accent-primary)) !important;
+}
+
+/* Option Grids: Budget (2x2 + full-width Custom) & Types (2x3) */
+.date-idea-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  box-sizing: border-box;
+}
+
+body .date-idea-option.sketch-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 9px 10px;
+  box-sizing: border-box;
+  background: var(--bg-paper);
+  color: var(--text-cocoa);
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 700;
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color var(--duration-fast) ease,
+              border-color var(--duration-fast) ease,
+              color var(--duration-fast) ease,
+              transform var(--duration-fast) var(--ease-tactile);
+}
+
+body .date-idea-option--full.sketch-pill {
+  grid-column: 1 / -1;
+}
+
+body .date-idea-option.sketch-pill:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: none;
+}
+
+body .date-idea-option--active.sketch-pill {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+  color: var(--accent-text, var(--accent-primary));
+}
+
+.date-idea-option__icon {
+  color: var(--accent-text, var(--accent-primary));
+  flex-shrink: 0;
+}
+
+.date-idea-option__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Custom Numeric Budget Input */
+@keyframes dateIdeaFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.date-idea-custom-budget {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  animation: dateIdeaFadeSlide 180ms ease-out;
+}
+
+.date-idea-custom-budget__wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 14px;
+  min-height: 44px;
+  background: var(--bg-paper);
+  border: 1.8px solid var(--accent-primary);
+  border-radius: 16px 13px 15px 14px / 14px 16px 13px 15px;
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+
+.date-idea-custom-budget__input {
+  flex: 1;
+  min-width: 0;
+  width: 100%;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  outline: none !important;
+  padding: 10px 0;
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--text-cocoa);
+  font-variant-numeric: tabular-nums;
+}
+
+.date-idea-custom-budget__input::placeholder {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.date-idea-custom-budget__currency {
+  font-family: var(--font-sans);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--accent-text, var(--accent-primary));
+  flex-shrink: 0;
+}
+
+.date-idea-custom-budget__error {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent-text, var(--accent-primary));
+  padding-left: 4px;
+}
+
+/* Generate CTA */
+body .date-idea-generate-btn.btn {
+  width: 100%;
+  min-height: 48px;
+  margin-top: 2px;
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* ==========================================================================
+   Screen 2 — Result Scrapbook Card
+   ========================================================================== */
+.date-idea-result-screen {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+}
+
+.date-idea-result-topbar {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.date-idea-back-btn {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  padding: 6px 10px 6px 6px;
+  min-height: 36px;
+  margin-left: -4px;
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--accent-text, var(--accent-primary));
+  font-family: var(--font-sans);
+  font-size: 13.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.date-idea-back-btn:active {
+  opacity: 0.72;
+}
+
+.date-idea-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+body .date-idea-badge.paper-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  font-family: var(--font-sans);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-cocoa);
+  background: var(--accent-soft-light);
+  border: 1.4px solid var(--border-dashed);
+  border-radius: var(--radius-sketch-tag);
+}
+
+.date-idea-badge__icon {
+  color: var(--accent-text, var(--accent-primary));
+  flex-shrink: 0;
+}
+
+/* Result Card with gentle swap animation */
+@keyframes dateIdeaCardPop {
+  0% {
+    opacity: 0;
+    transform: translateY(8px) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+body .date-idea-result-card.sketch-card {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  padding: 14px 15px;
+  background-color: var(--bg-paper);
+  background-image: linear-gradient(155deg, var(--accent-soft-light) 0%, var(--bg-card) 62%);
+  border-color: var(--border-dashed);
+  animation: dateIdeaCardPop 240ms var(--ease-tactile, ease-out);
+}
+
+.date-idea-result-card__hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+}
+
+.date-idea-result-card__mascot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--accent-soft) 0%, transparent 72%);
+}
+
+.date-idea-result-card__title {
+  margin: 0;
+  font-family: var(--font-handwritten);
+  font-size: 21px;
+  font-weight: 700;
+  line-height: 1.22;
+  color: var(--text-cocoa);
+  letter-spacing: -0.01em;
+}
+
+.date-idea-result-card__desc {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 13.8px;
+  font-weight: 600;
+  line-height: 1.48;
+  color: var(--text-primary);
+}
+
+/* City Spots & Budget Breakdown Callout Boxes */
+.date-idea-meta-box {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 14px 11px 13px 12px / 12px 14px 11px 13px;
+  background: var(--bg-card);
+  border: 1.4px dashed var(--sketch-border);
+}
+
+.date-idea-meta-box__title {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--accent-text, var(--accent-primary));
+  line-height: 1.3;
+}
+
+.date-idea-meta-box__icon {
+  color: var(--accent-text, var(--accent-primary));
+  flex-shrink: 0;
+}
+
+.date-idea-meta-box__text {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 12.8px;
+  font-weight: 600;
+  line-height: 1.42;
+  color: var(--text-cocoa);
+}
+
+.date-idea-meta-box__note {
+  margin: 3px 0 0;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--text-secondary);
+}
+
+/* Preparation checklist */
+.date-idea-prep {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 10px;
+  border-top: 1.5px dashed var(--sketch-border);
+}
+
+.date-idea-prep__title {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--accent-text, var(--accent-primary));
+}
+
+.date-idea-prep__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.date-idea-prep__item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.38;
+  color: var(--text-secondary);
+}
+
+.date-idea-prep__dot {
+  color: var(--accent-text, var(--accent-primary));
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+/* Action buttons */
+.date-idea-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+body .date-idea-action-btn.sketch-pill {
+  width: 100%;
+  min-height: 45px;
+  padding: 10px 14px;
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.25;
+}
+
+body .date-idea-action-btn--maps.sketch-pill {
+  background: var(--accent-soft);
+  border-color: var(--accent-primary);
+  color: var(--accent-text, var(--accent-primary));
+}
+
+body .date-idea-action-btn--reroll.sketch-pill {
+  background: var(--bg-paper);
+  color: var(--text-cocoa);
+}
+
+body .date-idea-action-btn.sketch-pill:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: none;
+}
+
+@media (max-width: 370px) {
+  body .date-idea-option.sketch-pill {
+    font-size: 12.2px;
+    padding: 8px 6px;
+    gap: 4px;
+  }
+
+  .date-idea-result-card__title {
+    font-size: 19.5px;
+  }
+
+  .date-idea-result-card__desc {
+    font-size: 13.2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body .date-idea-result-card.sketch-card,
+  .date-idea-custom-budget {
+    animation: none;
+  }
+}
